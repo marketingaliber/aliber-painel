@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1B4FA0">
+<title>Aliber Painel · Vendas e Faturamento</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="stylesheet" href="painel.css">
+</head>
+<body>
+<header class="topo"><div class="in">
+  <img src="logo.png" alt="Aliber Informática / Sistemas">
+  <div class="tit"><b>Painel de Vendas e Faturamento</b><span id="empresa">PDV+ · Aliber Sistema</span></div>
+  <div class="acoes">
+    <span class="situacao lendo" id="situacao"><i></i><span>Conectando…</span></span>
+    <button class="bt" id="bt-imprimir" type="button" hidden>Imprimir</button>
+    <button class="bt" id="bt-config" type="button" hidden>Configurações</button>
+  </div>
+</div></header>
+
+<div class="faixa" id="faixa" hidden><div class="in">
+  <button class="chip" data-p="hoje">Hoje</button>
+  <button class="chip" data-p="ontem">Ontem</button>
+  <button class="chip" data-p="7">7 dias</button>
+  <button class="chip" data-p="mes">Este mês</button>
+  <button class="chip" data-p="mesant">Mês passado</button>
+  <button class="chip" data-p="ano">Este ano</button>
+  <label>de <input type="date" id="d-ini"></label>
+  <label>até <input type="date" id="d-fim"></label>
+  <span class="sep"></span>
+  <label>Tipo <select id="f-tipo"><option value="">Todos</option><option value="1">Balcão</option><option value="2">Delivery</option><option value="3">Mesa / comanda</option></select></label>
+  <label>Caixa <select id="f-caixa"><option value="">Todos</option></select></label>
+</div></div>
+
+<!-- acesso pelo celular -->
+<section class="cartao-centro" id="tela-senha" hidden>
+  <img src="logo.png" alt="">
+  <h2>Painel de Vendas</h2>
+  <p id="senha-msg">Digite a senha de acesso do painel.</p>
+  <form id="form-senha" class="campo" style="gap:10px">
+    <input type="password" id="senha" autocomplete="current-password" placeholder="Senha" required>
+    <button class="bt pri" type="submit" style="justify-content:center">Entrar</button>
+    <div class="erro-txt" id="senha-erro"></div>
+  </form>
+</section>
+
+<!-- sem banco / esperando -->
+<section class="cartao-centro" id="tela-espera" hidden>
+  <img src="logo.png" alt="">
+  <h2 id="espera-tit">Procurando o banco do PDV+…</h2>
+  <p id="espera-msg"></p>
+  <button class="bt pri" id="bt-config2" type="button" hidden>Abrir Configurações</button>
+</section>
+
+<main id="painel" hidden>
+  <div class="aviso info" id="aviso-periodo" hidden></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="cab">
+      <div><h2>Faturamento por forma de pagamento</h2>
+        <div class="sub">Quanto foi vendido em cada forma e quanto já tem NFC-e/NF-e emitida</div></div>
+      <div class="leg"><span><i style="background:var(--fat)"></i>Faturado</span><span><i style="background:var(--afat)"></i>A faturar</span></div>
+    </div>
+    <div class="rolar"><table id="tab-formas"></table></div>
+    <div class="frase" id="frase-formas"></div>
+  </section>
+
+  <section class="card">
+    <div class="cab"><div><h2>Vendas por dia</h2><div class="sub">Passe o mouse (ou toque) sobre um dia para ver os valores</div></div>
+      <div class="leg"><span><i style="background:var(--fat)"></i>Faturado</span><span><i style="background:var(--afat)"></i>A faturar</span></div></div>
+    <div id="g-dias"></div>
+  </section>
+
+  <section class="grade2">
+    <div class="card"><div class="cab"><div><h2>Vendas por horário</h2><div class="sub">Valor vendido em cada hora do dia, no período</div></div></div><div id="g-horas"></div></div>
+    <div class="card"><div class="cab"><div><h2>Notas fiscais do período</h2><div class="sub">Situação das notas das vendas do período</div></div></div><div class="notas" id="notas"></div></div>
+  </section>
+
+  <section class="grade3">
+    <div class="card"><div class="cab"><div><h2>Tipo de venda</h2><div class="sub">Valor e % faturado</div></div></div><div class="linhas" id="l-tipos"></div></div>
+    <div class="card"><div class="cab"><div><h2>Por caixa / aparelho</h2><div class="sub">Valor e % faturado</div></div></div><div class="linhas" id="l-caixas"></div></div>
+    <div class="card"><div class="cab"><div><h2>Mais vendidos</h2><div class="sub">Os 10 produtos com maior valor</div></div></div><div class="linhas" id="l-produtos"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="cab">
+      <div><h2>Vendas sem nota fiscal</h2><div class="sub" id="sub-semnota"></div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="filtros" id="filtro-semnota"></div><button class="bt" id="bt-csv" type="button">Baixar planilha (CSV)</button></div>
+    </div>
+    <div class="rolar"><table id="tab-semnota"></table></div>
+    <div style="text-align:center;margin-top:10px"><button class="bt" id="bt-mais" type="button" hidden>Mostrar mais</button></div>
+  </section>
+
+  <div class="rodape">Aliber Informática / Sistemas · <span id="rodape-info"></span></div>
+</main>
+
+<!-- configurações (só no computador do PDV+) -->
+<div class="gaveta-fundo" id="gaveta-fundo" hidden></div>
+<aside class="gaveta" id="gaveta" hidden>
+  <div class="cab" style="margin:0"><h2>Configurações</h2><button class="bt" id="bt-fechar" type="button">Fechar</button></div>
+
+  <div class="card">
+    <h3>Banco do PDV+</h3>
+    <label class="campo"><span>Pasta do sistema (ex.: C:\PDV+) ou o arquivo navi_db.db</span><input id="c-pasta"></label>
+    <div class="linha">
+      <button class="bt" id="bt-procurar" type="button">Procurar automaticamente</button>
+      <button class="bt" id="bt-escolher" type="button">Escolher pasta…</button>
+      <button class="bt" id="bt-ler" type="button">Ler agora</button>
+    </div>
+    <div class="achados" id="achados"></div>
+    <p class="dica-txt" id="c-banco"></p>
+    <label class="campo"><span>Conferir se entrou venda nova a cada (segundos)</span><input id="c-intervalo" type="number" min="10" max="600"></label>
+    <label class="chave">Abrir junto com o Windows <input type="checkbox" id="c-windows"></label>
+  </div>
+
+  <div class="card">
+    <h3>Ver no celular ou em outro computador da loja</h3>
+    <p class="dica-txt">Funciona na mesma rede (Wi-Fi) da loja. Quem abrir o endereço precisa digitar a senha uma vez; o aparelho fica liberado por 90 dias.</p>
+    <label class="campo"><span id="c-senha-rot">Senha de acesso pela rede</span><input id="c-senha" type="password" autocomplete="new-password" placeholder="mínimo 4 caracteres"></label>
+    <label class="chave">Permitir acesso pela rede <input type="checkbox" id="c-rede"></label>
+    <div id="c-enderecos" class="achados"></div>
+    <label class="campo"><span>Porta</span><input id="c-porta" type="number" min="1024" max="65535"></label>
+  </div>
+
+  <div class="card">
+    <h3>Nomes das formas de pagamento</h3>
+    <p class="dica-txt">O PDV+ guarda algumas formas só por número. Dê o nome que o cliente usa (ex.: Vale alimentação).</p>
+    <label class="campo"><span>Forma 5</span><input id="c-f5"></label>
+    <label class="campo"><span>Forma 6</span><input id="c-f6"></label>
+    <label class="campo"><span>Forma 7</span><input id="c-f7"></label>
+  </div>
+
+  <div class="linha"><button class="bt pri" id="bt-salvar" type="button">Salvar</button><span class="erro-txt" id="c-erro"></span></div>
+
+  <div class="card">
+    <h3>Área do técnico · versão do sistema</h3>
+    <p class="dica-txt" id="t-versao"></p>
+    <div class="linha" id="t-entrar"><input id="t-senha" type="password" placeholder="Senha do técnico" class="campo" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px"><button class="bt" id="bt-tecnico" type="button">Entrar</button></div>
+    <div class="erro-txt" id="t-erro"></div>
+    <div class="versoes" id="t-versoes"></div>
+  </div>
+  <p class="dica-txt" id="c-pastadados"></p>
+</aside>
+
+<div class="dica" id="dica" hidden></div>
+<script src="painel.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "aliber-painel",
+  "productName": "Aliber Painel",
+  "version": "1.0.0",
+  "description": "Painel de vendas e faturamento do PDV+ — Aliber Informática / Sistemas",
+  "author": "Aliber Informática / Sistemas",
+  "private": true,
+  "type": "module",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "teste": "node testes/rodar.js",
+    "instalador": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "build": {
+    "appId": "br.com.aliber.painel",
+    "productName": "Aliber Painel",
+    "directories": { "output": "instalador" },
+    "files": ["app/**", "core/**", "panel/**", "package.json"],
+    "asar": false,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "executableName": "AliberPainel"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aliber Painel",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "artifactName": "AliberPainel-Instalador.exe",
+      "uninstallDisplayName": "Aliber Painel",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "publish": [{ "provider": "github", "owner": "marketingaliber", "repo": "aliber-painel", "releaseType": "release" }]
+  },
+  "repository": { "type": "git", "url": "https://github.com/marketingaliber/aliber-painel.git" }
+}

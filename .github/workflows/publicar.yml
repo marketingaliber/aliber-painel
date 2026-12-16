@@ -1,0 +1,56 @@
+# Botão "Publicar versão" (aba Actions > Publicar versão > Run workflow).
+# Monta o instalador do Windows num computador Windows do próprio GitHub, a partir
+# do código da main, e cria a release vX.Y.Z com ele. O técnico passa a ver a versão
+# em Configurações > Área do técnico > Escolher versão.
+# O número informado precisa ser igual ao "version" do package.json.
+name: Publicar versão
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Número da versão (ex.: 1.0.0) — igual ao package.json"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Conferir o número da versão
+        shell: bash
+        run: |
+          echo "${{ inputs.versao }}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Use o formato 1.2.3"; exit 1; }
+          V=$(node -p "require('./package.json').version")
+          [ "$V" = "${{ inputs.versao }}" ] || { echo "O package.json está na versão $V, não ${{ inputs.versao }}"; exit 1; }
+          test -f "ferramentas/NOTAS-${{ inputs.versao }}.md" || { echo "Falta ferramentas/NOTAS-${{ inputs.versao }}.md"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar e testar
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          node testes/rodar.js --sem-tela
+
+      - name: Gerar o instalador
+        shell: bash
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Criar a release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "^version: ${{ inputs.versao }}$" instalador/latest.yml || { echo "latest.yml não é da versão ${{ inputs.versao }}"; exit 1; }
+          gh release create "v${{ inputs.versao }}" \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Aliber Painel ${{ inputs.versao }}" --notes-file "ferramentas/NOTAS-${{ inputs.versao }}.md" \
+            instalador/AliberPainel-Instalador.exe instalador/AliberPainel-Instalador.exe.blockmap instalador/latest.yml
