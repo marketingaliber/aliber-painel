@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import * as dados from "../core/dados.js";
 import * as servico from "../core/servico.js";
 import * as servidor from "../core/servidor.js";
+import * as nuvem from "../core/nuvem.js";
 import { listarVersoes, urlDaVersao } from "../core/versoes.js";
 import electronUpdater from "electron-updater";
 
@@ -93,7 +94,8 @@ app.whenReady().then(async () => {
   dados.iniciar(process.env.ALIBER_DADOS || path.join(app.getPath("appData"), "Aliber Painel"));
   prepararAtualizacao();
   iniciarComWindows(dados.config().iniciarComWindows);
-  servico.iniciar();
+  nuvem.usarFetch((u, o) => net.fetch(u, o));
+  servico.iniciar({ versao: app.getVersion() });
   try {
     await servidor.iniciar({
       versao: app.getVersion(),

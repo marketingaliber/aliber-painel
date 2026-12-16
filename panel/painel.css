@@ -180,3 +180,4 @@ svg text{font-family:var(--f)}
   #tab-formas tfoot tr{border:0;border-top:2px solid var(--line)}
   #tab-formas tfoot td:last-child{display:none}
 }
+a.bt{text-decoration:none;color:inherit}

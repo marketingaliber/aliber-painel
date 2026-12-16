@@ -1,0 +1,9 @@
+/* painel online */
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--bg);border-radius:16px;z-index:41;padding:18px;display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h2{font-size:18px}.modal h3{font-size:15px;margin:4px 0 0}
+.kpis4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tela-lojas td .mini{display:block}
+#quem{font-size:12.5px;color:var(--muted)}
+.dica-txt{font-size:12.5px;color:var(--muted)}
+#tela-login .dica-txt,#tela-primeiro .dica-txt{text-decoration:underline;cursor:pointer}
+@media (max-width:1050px){.kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}}

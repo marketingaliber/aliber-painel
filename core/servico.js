@@ -2,6 +2,7 @@
 // mudou (venda nova, nota emitida, cancelamento). Só relê quando muda.
 import * as dados from "./dados.js";
 import { caminhoBanco, lerVendas, marca, procurarBancos } from "./leitura.js";
+import * as nuvem from "./nuvem.js";
 
 const estado = {
   dados: null,          // { empresa, vendas, produtos, banco, marca, lidoEm }
@@ -41,9 +42,15 @@ export async function ler(forcar = false) {
   return estado;
 }
 
-export function iniciar() {
+let versaoApp = "";
+export async function enviarNuvem(forcar = false) {
+  return nuvem.sincronizar(estado.dados, { versaoApp, forcar });
+}
+export function iniciar(opcoes = {}) {
+  versaoApp = opcoes.versao || "";
   const volta = async () => {
     try { await ler(); } catch {}
+    try { await enviarNuvem(); } catch {}
     timer = setTimeout(volta, (dados.config().intervaloS || 20) * 1000);
   };
   volta();

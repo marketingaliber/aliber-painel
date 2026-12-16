@@ -1,7 +1,7 @@
 {
   "name": "aliber-painel",
   "productName": "Aliber Painel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Painel de vendas e faturamento do PDV+ — Aliber Informática / Sistemas",
   "author": "Aliber Informática / Sistemas",
   "private": true,
@@ -13,6 +13,7 @@
     "instalador": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "electron": "^39.8.10",
     "electron-builder": "^26.0.12"
   },
@@ -22,11 +23,25 @@
   "build": {
     "appId": "br.com.aliber.painel",
     "productName": "Aliber Painel",
-    "directories": { "output": "instalador" },
-    "files": ["app/**", "core/**", "panel/**", "package.json"],
+    "directories": {
+      "output": "instalador"
+    },
+    "files": [
+      "app/**",
+      "core/**",
+      "panel/**",
+      "package.json"
+    ],
     "asar": false,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "executableName": "AliberPainel"
     },
@@ -45,7 +60,17 @@
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh"
     },
-    "publish": [{ "provider": "github", "owner": "marketingaliber", "repo": "aliber-painel", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "marketingaliber",
+        "repo": "aliber-painel",
+        "releaseType": "release"
+      }
+    ]
   },
-  "repository": { "type": "git", "url": "https://github.com/marketingaliber/aliber-painel.git" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marketingaliber/aliber-painel.git"
+  }
 }

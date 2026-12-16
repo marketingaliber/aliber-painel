@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as dados from "./dados.js";
 import * as servico from "./servico.js";
+import * as nuvem from "./nuvem.js";
 import { procurarBancos, caminhoBanco } from "./leitura.js";
 import { entrar as entrarTecnico, conferir as conferirTecnico } from "./tecnico.js";
 
@@ -91,15 +92,20 @@ async function atender(req, res) {
   // daqui para baixo: só neste computador
   if (!local) return json(403, { erro: "Disponível só no computador do PDV+." });
   try {
-    if (p === "/api/config" && req.method === "GET") return json(200, { config: dados.configPublica(), rede: enderecosRede(porta()), pastaDados: dados.pastaDados(), versaoApp });
+    if (p === "/api/config" && req.method === "GET") return json(200, { config: dados.configPublica(), rede: enderecosRede(porta()), pastaDados: dados.pastaDados(), versaoApp, nuvem: nuvem.situacao(), painelOnline: nuvem.PAINEL_ONLINE });
     if (p === "/api/config" && req.method === "POST") {
       const antes = dados.config();
       const c = dados.salvarConfig(await corpo(req));
+      const depois = dados.config();
+      if (depois.nuvemCodigo !== antes.nuvemCodigo) nuvem.esquecer();
+      if (depois.nuvemAtiva && (depois.nuvemCodigo !== antes.nuvemCodigo || !antes.nuvemAtiva)) servico.enviarNuvem(true).catch(() => {});
       if (c.pastaPdv !== antes.pastaPdv) servico.ler(true);
       if (c.iniciarComWindows !== antes.iniciarComWindows) ganchos.iniciarComWindows?.(c.iniciarComWindows);
       if (c.porta !== antes.porta) setTimeout(() => reiniciar(), 300);
       return json(200, { config: c, rede: enderecosRede(c.porta !== antes.porta ? c.porta : porta()) });
     }
+    if (p === "/api/nuvem") return json(200, nuvem.situacao());
+    if (p === "/api/nuvem/enviar" && req.method === "POST") return json(200, await servico.enviarNuvem(true));
     if (p === "/api/procurar") return json(200, { bancos: procurarBancos() });
     if (p === "/api/ler-agora" && req.method === "POST") { await servico.ler(true); return json(200, { ok: true }); }
     if (p === "/api/escolher-pasta" && req.method === "POST") return json(200, { pasta: await ganchos.escolherPasta?.() || null });

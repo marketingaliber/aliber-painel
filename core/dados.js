@@ -17,6 +17,8 @@ export const CONFIG_PADRAO = {
   senhaRede: null,           // { sal, hash } da senha de acesso pela rede
   nomesFormas: {},           // nomes próprios das formas 5, 6, 7... (ex.: "Vale alimentação")
   iniciarComWindows: true,
+  nuvemAtiva: false,         // painel online (Supabase)
+  nuvemCodigo: "",           // código da loja (ALB-...), gerado no painel online pela Aliber
 };
 
 function ler(nome, padrao) {
@@ -38,7 +40,9 @@ export function config() { return { ...structuredClone(CONFIG_PADRAO), ...ler("c
 // o que a tela pode ver (sem o hash da senha)
 export function configPublica() {
   const c = config();
-  return { ...c, senhaRede: undefined, temSenhaRede: !!c.senhaRede?.hash };
+  const cod = String(c.nuvemCodigo || "");
+  return { ...c, senhaRede: undefined, temSenhaRede: !!c.senhaRede?.hash,
+    nuvemCodigo: undefined, nuvemCodigoFim: cod ? cod.slice(0, 4) + "…" + cod.slice(-4) : "" };
 }
 
 export function salvarConfig(novo) {
@@ -62,6 +66,15 @@ export function salvarConfig(novo) {
     const sal = crypto.randomBytes(16).toString("hex");
     ok.senhaRede = { sal, hash: crypto.pbkdf2Sync(s, sal, 60000, 32, "sha256").toString("hex") };
     gravar("sessoes.json", []);           // senha nova: todos os celulares entram de novo
+  }
+  if (typeof novo.nuvemCodigo === "string" && novo.nuvemCodigo.trim()) {
+    const cod = novo.nuvemCodigo.trim().toUpperCase().replace(/\s+/g, "");
+    if (!/^ALB-[0-9A-F]{24}$/.test(cod)) throw new Error("Código da loja inválido. Ele começa com ALB- e vem do painel online (Aliber > Lojas).");
+    ok.nuvemCodigo = cod;
+  }
+  if (typeof novo.nuvemAtiva === "boolean") {
+    if (novo.nuvemAtiva && !(ok.nuvemCodigo || c.nuvemCodigo)) throw new Error("Cole o código da loja antes de ligar o painel online.");
+    ok.nuvemAtiva = novo.nuvemAtiva;
   }
   if (typeof novo.acessoRede === "boolean") {
     if (novo.acessoRede && !(ok.senhaRede || c.senhaRede)) throw new Error("Defina a senha de acesso pela rede antes de ligar o acesso.");

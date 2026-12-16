@@ -22,6 +22,12 @@ const hora = s => s ? new Date(s).toLocaleTimeString("pt-BR",{hour:"2-digit",min
 
 let DADOS = null, INFO = {}, ESTADO = {ini:null, fim:null, periodo:"mes", tipo:"", caixa:"", filtroSem:"todas", limite:30};
 
+// De onde vêm os dados: do programa local (padrão) ou do painel online (online.js define window.FONTE antes).
+const FONTE = window.FONTE || {
+  estado: () => api("/api/estado"),
+  dados: (ini, fim) => api(`/api/dados?ini=${ini}&fim=${fim}`),
+};
+
 async function api(caminho, corpo){
   const op = corpo === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json","X-Aliber":"1"}, body:JSON.stringify(corpo)};
   const r = await fetch(caminho, {...op, cache:"no-store", credentials:"same-origin"});
@@ -278,7 +284,7 @@ async function carregar(){
   const pedido = `/api/dados?ini=${ESTADO.ini}&fim=${ESTADO.fim}`;
   carregando = pedido;
   try {
-    const d = await api(pedido);
+    const d = await FONTE.dados(ESTADO.ini, ESTADO.fim);
     if (carregando !== pedido) return;
     for (const k of Object.keys(FORMAS)) FORMAS[k] = FORMAS_PADRAO[k];
     Object.assign(FORMAS, d.nomesFormas || {});
@@ -306,7 +312,7 @@ async function carregar(){
 /* ---------------------------------------------------------------- atualização automática */
 async function verificar(){
   let e;
-  try { e = await api("/api/estado"); }
+  try { e = await FONTE.estado(); }
   catch(err){
     if (err.status === 401){
       mostrarTela(err.precisaSenha ? "senha" : "espera");
@@ -327,7 +333,8 @@ async function verificar(){
     return;
   }
   if (e.erro) situacao("erro", "Atenção: " + e.erro + (e.lidoEm ? " (mostrando a leitura de " + hora(e.lidoEm) + ")" : ""));
-  else situacao("", "Atualizado às " + hora(e.lidoEm) + (e.conferidoEm ? " · conferido às " + hora(e.conferidoEm) : ""));
+  else if (e.aviso) situacao("erro", e.aviso);
+  else situacao("", e.textoSituacao || ("Atualizado às " + hora(e.lidoEm) + (e.conferidoEm ? " · conferido às " + hora(e.conferidoEm) : "")));
   if (!DADOS){ ESTADO.periodo = "mes"; INFO.hoje = e.hoje; [ESTADO.ini, ESTADO.fim] = intervalo("mes", e.hoje); return carregar(); }
   if (e.versao !== ESTADO.versaoTela){
     // virou o dia com a tela aberta: períodos relativos andam junto
@@ -336,8 +343,16 @@ async function verificar(){
   }
   INFO.hojeAnterior = e.hoje;
 }
-setInterval(verificar, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) verificar(); });
+let RELOGIO = null;
+function iniciarPainel(){
+  DADOS = null; ESTADO = {...ESTADO, versaoTela: undefined, ini:null, fim:null, periodo:"mes", tipo:"", caixa:"", filtroSem:"todas", limite:30};
+  $("#f-tipo").value = "";
+  clearInterval(RELOGIO); RELOGIO = setInterval(verificar, 15000);
+  return verificar();
+}
+function pararPainel(){ clearInterval(RELOGIO); RELOGIO = null; DADOS = null; }
+window.iniciarPainel = iniciarPainel; window.pararPainel = pararPainel; window.mostrarTela = mostrarTela; window.situacao = situacao;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && RELOGIO) verificar(); });
 
 /* ---------------------------------------------------------------- eventos do painel */
 $("#bt-imprimir").onclick = () => print();
@@ -381,8 +396,23 @@ async function abrirConfig(){
     $("#t-versao").textContent = "Versão instalada: " + r.versaoApp;
     $("#c-pastadados").textContent = "Configurações guardadas em " + r.pastaDados;
     $("#achados").innerHTML = "";
+    $("#c-nuvem").checked = !!c.nuvemAtiva; $("#c-codigo").value = "";
+    $("#c-codigo-rot").textContent = c.nuvemCodigoFim ? `Código da loja (atual: ${c.nuvemCodigoFim} · cole outro só para trocar)` : "Código da loja";
+    $("#lk-online").href = r.painelOnline;
+    mostrarNuvem(r.nuvem);
   } catch(e){ $("#c-erro").textContent = e.message; }
 }
+function mostrarNuvem(n){
+  const el = $("#c-nuvem-sit"); if (!n) return;
+  if (!n.ativa){ el.textContent = "Desligado."; el.style.color = ""; return; }
+  if (n.ultimoErro){ el.textContent = "⚠ " + n.ultimoErro; el.style.color = "var(--bad)"; return; }
+  el.style.color = "var(--ok)";
+  el.textContent = n.enviando ? `Enviando… ${n.pendentes ? int(n.pendentes) + " vendas na fila" : ""}`
+    : n.ultimoEnvio ? `✓ Último envio às ${hora(n.ultimoEnvio)} · ${int(n.total)} vendas no painel online (ano atual e anterior).`
+    : "Aguardando o primeiro envio…";
+}
+setInterval(async () => { if (!$("#gaveta").hidden) { try { mostrarNuvem(await api("/api/nuvem")); } catch {} } }, 3000);
+$("#bt-nuvem-enviar").onclick = async () => { $("#c-nuvem-sit").textContent = "Enviando…"; try { mostrarNuvem(await api("/api/nuvem/enviar", {})); } catch(e){ $("#c-nuvem-sit").textContent = e.message; } };
 function mostrarEnderecos(rede, ligado){
   $("#c-enderecos").innerHTML = !ligado ? `<p class="dica-txt">Ligue o acesso para ver o endereço que se digita no celular.</p>`
     : rede.length ? `<p class="dica-txt">No celular, abra o navegador e digite:</p>` + rede.map(r => `<div class="endereco">${esc(r.url)}</div>`).join("")
@@ -408,6 +438,8 @@ $("#bt-salvar").onclick = async () => {
   const novo = { pastaPdv: $("#c-pasta").value, intervaloS: Number($("#c-intervalo").value), iniciarComWindows: $("#c-windows").checked,
     acessoRede: $("#c-rede").checked, porta: Number($("#c-porta").value), nomesFormas: {5:$("#c-f5").value, 6:$("#c-f6").value, 7:$("#c-f7").value} };
   if ($("#c-senha").value) novo.senhaRedeNova = $("#c-senha").value;
+  if ($("#c-codigo").value.trim()) novo.nuvemCodigo = $("#c-codigo").value;
+  novo.nuvemAtiva = $("#c-nuvem").checked;
   try {
     const portaAntes = location.port;
     const r = await api("/api/config", novo);
@@ -444,4 +476,4 @@ $("#t-versoes").onclick = async e => {
   } catch(err){ $("#t-erro").textContent = err.message; }
 };
 
-verificar();
+if (!window.ALIBER_ONLINE) iniciarPainel();

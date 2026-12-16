@@ -35,5 +35,19 @@ explique em português simples, com passo a passo, e entregue sempre o resultado
    ou o dono clica em Actions > Publicar versão > Run workflow.
    (No Linux da sessão o wine 9 quebra com "free(): invalid pointer" mesmo com TMPDIR: por isso o build é no GitHub.)
 
-## Próximo passo combinado
-Enviar o resumo para o Supabase (painel online, como o Aliber Financeiro), aproveitando `lerDoBanco` e a mesma tela.
+## Painel online (1.1.0) — Supabase `aliber-painel` (xxtixolgcabdrbkzrzqu, sa-east-1) + GitHub Pages (`docs/`)
+- Esquema em `supabase/esquema.sql`: lojas (token_hash = sha256 do código ALB-... em maiúsculas), acessos (login x loja),
+  admins (Aliber), vendas (1 linha por venda, `pags`/`prods` em jsonb). RLS: só SELECT (cliente = lojas dele; admin = tudo).
+  Gravação só por funções: `receber_vendas(p_codigo, p)` (anon; o código é a credencial; janela = ano atual + anterior;
+  removidas viram `apagada`), `criar_loja`, `novo_codigo_loja`, `editar_loja`, `resumo_lojas`, `tem_admin`.
+  Ainda NÃO apaga do banco as vendas mais velhas que a janela (o SQL com delete pede confirmação do dono no MCP).
+- Edge Function `contas` (`supabase/functions/contas/index.ts`, verify_jwt false, faz a própria checagem): primeiro_acesso
+  (só sem admin + senha do técnico PBKDF2 igual ao marca.json), acessos, admins, trocar senha, excluir loja (cascade).
+- `core/nuvem.js`: depois de cada leitura manda o que mudou (impressão digital por venda em nuvem-estado.json, lotes de 500,
+  progresso salvo por lote), sinal de vida a cada 5 min, espera crescente sem internet (até 5 min). Chave pública
+  (sb_publishable) no código: só serve para chamar receber_vendas e ler o que a RLS deixa.
+- Tela online = `panel/painel.js` + `online/online.js` (define `window.FONTE` e as telas de login/lojas/acessos).
+  `node ferramentas/montar-online.mjs` gera `docs/` (rodar e commitar a cada mudança da tela). supabase-js empacotado.
+- Testes: `node testes/nuvem.js` (envio com Supabase falso), `node testes/online.js` (tela online com Supabase simulado no
+  Playwright). A sessão não alcança *.supabase.co nem CDNs: para testar o servidor de verdade usar o pg_net pelo MCP
+  (`net.http_post` e ler `net._http_response`).
