@@ -3,6 +3,7 @@
 // para a janela deste computador e para os celulares da loja.
 import { app, BrowserWindow, Tray, Menu, dialog, shell, net, nativeImage } from "electron";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as dados from "../core/dados.js";
 import * as servico from "../core/servico.js";
@@ -17,6 +18,8 @@ app.setAppUserModelId("br.com.aliber.painel");
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let janela = null, bandeja = null, saindo = false;
+// instalado pelo instalador = tem o app-update.yml (a cópia de teste em .zip não tem)
+const instalado = () => app.isPackaged && fs.existsSync(path.join(process.resourcesPath, "app-update.yml"));
 const escondido = process.argv.includes("--escondido");   // aberto pelo Windows: fica só na bandeja
 const enderecoLocal = () => `http://127.0.0.1:${servidor.porta() || dados.config().porta}/`;
 
@@ -25,7 +28,7 @@ const atualizacao = {
   estado: { estado: "parado" },
   set(e) { this.estado = { ...this.estado, ...e }; },
   instalarVersao(versao) {
-    if (!app.isPackaged) throw new Error("A troca de versão só funciona no Aliber Painel instalado.");
+    if (!instalado()) throw new Error("Esta é uma cópia de teste (sem instalador) e não troca de versão. Baixe e rode o AliberPainel-Instalador.exe (Releases do GitHub) e depois apague a pasta da cópia de teste.");
     if (["baixando", "verificando", "instalando"].includes(this.estado.estado)) throw new Error("Já existe uma instalação em andamento.");
     this.set({ estado: "verificando", versao, pct: 0, erro: null });
     autoUpdater.autoDownload = false;
@@ -49,7 +52,7 @@ function prepararAtualizacao() {
 }
 
 function iniciarComWindows(ligar) {
-  if (process.platform !== "win32" || !app.isPackaged) return;
+  if (process.platform !== "win32" || !instalado()) return;   // cópia de teste não entra na inicialização do Windows
   app.setLoginItemSettings({ openAtLogin: !!ligar, args: ["--escondido"] });
 }
 
