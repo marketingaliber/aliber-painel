@@ -46,6 +46,11 @@ explique em português simples, com passo a passo, e entregue sempre o resultado
 - `core/nuvem.js`: depois de cada leitura manda o que mudou (impressão digital por venda em nuvem-estado.json, lotes de 500,
   progresso salvo por lote), sinal de vida a cada 5 min, espera crescente sem internet (até 5 min). Chave pública
   (sb_publishable) no código: só serve para chamar receber_vendas e ler o que a RLS deixa.
+- 1.2.0: card "Painel online" independente do Salvar geral (`POST /api/nuvem/ligar` grava só nuvemCodigo/nuvemAtiva e envia;
+  antes um erro em outra parte das Configurações impedia ligar e a tela ficava "Desligado"). `receber_vendas` devolve
+  `loja`/`nome` → `nuvem-estado.json` guarda `lojaId` → link do celular `PAINEL_ONLINE#loja=<id>` + QR (`panel/qrcode.js`,
+  qrcode-generator MIT) + WhatsApp. Ícones: `POST /api/atalho` → gancho `criarAtalho` (main.js: .lnk do app com
+  shell.writeShortcutLink; .url do painel online com o ícone do exe). Online tem manifest (Adicionar à tela inicial).
 - Tela online = `panel/painel.js` + `online/online.js` (define `window.FONTE` e as telas de login/lojas/acessos).
   `node ferramentas/montar-online.mjs` gera `docs/` (rodar e commitar a cada mudança da tela). supabase-js empacotado.
 - Testes: `node testes/nuvem.js` (envio com Supabase falso), `node testes/online.js` (tela online com Supabase simulado no

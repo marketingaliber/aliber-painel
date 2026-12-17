@@ -112,6 +112,22 @@ app.whenReady().then(async () => {
         instalarVersao: (v) => atualizacao.instalarVersao(v),
         estadoAtualizacao: () => atualizacao.estado,
         portaMudou: () => janela?.loadURL(enderecoLocal()),
+        criarAtalho: (tipo, linkOnline) => {
+          if (process.platform !== "win32") throw new Error("Os ícones só podem ser criados no Windows.");
+          if (!instalado()) throw new Error("Esta é uma cópia de teste: instale o Aliber Painel pelo instalador para criar o ícone.");
+          const mesa = app.getPath("desktop");
+          if (tipo === "app") {
+            const arq = path.join(mesa, "Aliber Painel.lnk");
+            const ok = shell.writeShortcutLink(arq, "create", { target: process.execPath, cwd: path.dirname(process.execPath),
+              description: "Painel de vendas e faturamento do PDV+", icon: process.execPath, iconIndex: 0, appUserModelId: "br.com.aliber.painel" });
+            if (!ok) throw new Error("O Windows não deixou criar o ícone na área de trabalho.");
+            return arq;
+          }
+          // painel online: atalho de internet (.url) com o ícone da Aliber
+          const arq = path.join(mesa, "Aliber Painel online.url");
+          fs.writeFileSync(arq, `[InternetShortcut]\r\nURL=${linkOnline}\r\nIconFile=${process.execPath}\r\nIconIndex=0\r\n`);
+          return arq;
+        },
         erroServidor: (e) => dialog.showErrorBox("Aliber Painel", e.message),
       },
     });

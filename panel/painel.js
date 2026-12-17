@@ -396,23 +396,55 @@ async function abrirConfig(){
     $("#t-versao").textContent = "Versão instalada: " + r.versaoApp;
     $("#c-pastadados").textContent = "Configurações guardadas em " + r.pastaDados;
     $("#achados").innerHTML = "";
-    $("#c-nuvem").checked = !!c.nuvemAtiva; $("#c-codigo").value = "";
+    $("#c-codigo").value = "";
     $("#c-codigo-rot").textContent = c.nuvemCodigoFim ? `Código da loja (atual: ${c.nuvemCodigoFim} · cole outro só para trocar)` : "Código da loja";
-    $("#lk-online").href = r.painelOnline;
+    $("#c-icone-sit").textContent = "";
     mostrarNuvem(r.nuvem);
   } catch(e){ $("#c-erro").textContent = e.message; }
 }
 function mostrarNuvem(n){
   const el = $("#c-nuvem-sit"); if (!n) return;
-  if (!n.ativa){ el.textContent = "Desligado."; el.style.color = ""; return; }
+  $("#bt-nuvem-desligar").hidden = !n.ativa; $("#bt-nuvem-enviar").hidden = !n.ativa;
+  $("#bt-nuvem-ligar").textContent = n.ativa ? "Trocar o código e enviar" : "Ligar e enviar";
+  const link = n.linkCelular || "";
+  $("#c-celular").hidden = !(n.ativa && n.lojaId);
+  if (link && $("#c-link").textContent !== link){
+    $("#c-link").textContent = link;
+    $("#lk-whats").href = "https://wa.me/?text=" + encodeURIComponent("Painel de vendas" + (n.lojaNome ? " · " + n.lojaNome : "") + ": " + link);
+    try { const q = qrcode(0, "M"); q.addData(link); q.make(); $("#c-qr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: false}); } catch { $("#c-qr").textContent = ""; }
+  }
+  if (!n.ativa){ el.style.color = ""; el.textContent = n.temCodigo ? "Desligado. Clique em “Ligar e enviar”." : "Desligado. Cole o código da loja e clique em “Ligar e enviar”."; return; }
   if (n.ultimoErro){ el.textContent = "⚠ " + n.ultimoErro; el.style.color = "var(--bad)"; return; }
   el.style.color = "var(--ok)";
   el.textContent = n.enviando ? `Enviando… ${n.pendentes ? int(n.pendentes) + " vendas na fila" : ""}`
-    : n.ultimoEnvio ? `✓ Último envio às ${hora(n.ultimoEnvio)} · ${int(n.total)} vendas no painel online (ano atual e anterior).`
-    : "Aguardando o primeiro envio…";
+    : n.ultimoEnvio ? `✓ Ligado${n.lojaNome ? " · loja " + n.lojaNome : ""}. Último envio às ${hora(n.ultimoEnvio)} · ${int(n.total)} vendas no painel online (ano atual e anterior).`
+    : "Ligado. Enviando pela primeira vez…";
 }
 setInterval(async () => { if (!$("#gaveta").hidden) { try { mostrarNuvem(await api("/api/nuvem")); } catch {} } }, 3000);
-$("#bt-nuvem-enviar").onclick = async () => { $("#c-nuvem-sit").textContent = "Enviando…"; try { mostrarNuvem(await api("/api/nuvem/enviar", {})); } catch(e){ $("#c-nuvem-sit").textContent = e.message; } };
+const erroNuvem = (e) => { const el = $("#c-nuvem-sit"); el.style.color = "var(--bad)"; el.textContent = "⚠ " + e.message; };
+$("#bt-nuvem-enviar").onclick = async () => { $("#c-nuvem-sit").textContent = "Enviando…"; try { mostrarNuvem(await api("/api/nuvem/enviar", {})); } catch(e){ erroNuvem(e); } };
+$("#bt-nuvem-ligar").onclick = async () => {
+  const el = $("#c-nuvem-sit"); el.style.color = ""; el.textContent = "Ligando e enviando… (a primeira vez pode levar um minuto)";
+  try {
+    const n = await api("/api/nuvem/ligar", {codigo: $("#c-codigo").value, ativa: true});
+    $("#c-codigo").value = ""; mostrarNuvem(n);
+    const r = await api("/api/config"); $("#c-codigo-rot").textContent = r.config.nuvemCodigoFim ? `Código da loja (atual: ${r.config.nuvemCodigoFim} · cole outro só para trocar)` : "Código da loja";
+  } catch(e){ erroNuvem(e); }
+};
+$("#bt-nuvem-desligar").onclick = async () => { try { mostrarNuvem(await api("/api/nuvem/ligar", {ativa: false})); } catch(e){ erroNuvem(e); } };
+$("#bt-copiar-link").onclick = async () => {
+  const t = $("#c-link").textContent;
+  try { await navigator.clipboard.writeText(t); $("#bt-copiar-link").textContent = "Copiado!"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("#c-link")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); $("#bt-copiar-link").textContent = "Copiado!"; }
+  setTimeout(() => $("#bt-copiar-link").textContent = "Copiar link", 2000);
+};
+const criarIcone = async (tipo) => {
+  const el = $("#c-icone-sit"); el.style.color = ""; el.textContent = "Criando…";
+  try { const r = await api("/api/atalho", {tipo}); el.style.color = "var(--ok)"; el.textContent = "✓ Ícone criado na área de trabalho: " + r.arquivo.split(/[\\/]/).pop(); }
+  catch(e){ el.style.color = "var(--bad)"; el.textContent = "⚠ " + e.message; }
+};
+$("#bt-icone-app").onclick = () => criarIcone("app");
+$("#bt-icone-online").onclick = () => criarIcone("online");
 function mostrarEnderecos(rede, ligado){
   $("#c-enderecos").innerHTML = !ligado ? `<p class="dica-txt">Ligue o acesso para ver o endereço que se digita no celular.</p>`
     : rede.length ? `<p class="dica-txt">No celular, abra o navegador e digite:</p>` + rede.map(r => `<div class="endereco">${esc(r.url)}</div>`).join("")
@@ -438,8 +470,6 @@ $("#bt-salvar").onclick = async () => {
   const novo = { pastaPdv: $("#c-pasta").value, intervaloS: Number($("#c-intervalo").value), iniciarComWindows: $("#c-windows").checked,
     acessoRede: $("#c-rede").checked, porta: Number($("#c-porta").value), nomesFormas: {5:$("#c-f5").value, 6:$("#c-f6").value, 7:$("#c-f7").value} };
   if ($("#c-senha").value) novo.senhaRedeNova = $("#c-senha").value;
-  if ($("#c-codigo").value.trim()) novo.nuvemCodigo = $("#c-codigo").value;
-  novo.nuvemAtiva = $("#c-nuvem").checked;
   try {
     const portaAntes = location.port;
     const r = await api("/api/config", novo);

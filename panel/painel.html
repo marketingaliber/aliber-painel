@@ -127,12 +127,29 @@
   </div>
 
   <div class="card">
-    <h3>Painel online (internet)</h3>
-    <p class="dica-txt">Manda as vendas desta loja para o painel online da Aliber, para o dono ver de qualquer lugar. O código da loja é gerado pela Aliber no painel online (Lojas &gt; Nova loja).</p>
+    <h3>Painel online (ver de qualquer lugar)</h3>
+    <p class="dica-txt">Manda as vendas desta loja para o painel online da Aliber. Assim o dono vê no celular de qualquer lugar, mesmo fora da loja. O código da loja é gerado pela Aliber no painel online (Lojas &gt; Nova loja).</p>
     <label class="campo"><span id="c-codigo-rot">Código da loja</span><input id="c-codigo" placeholder="ALB-..." autocomplete="off" spellcheck="false"></label>
-    <label class="chave">Enviar para o painel online <input type="checkbox" id="c-nuvem"></label>
+    <div class="linha"><button class="bt pri" id="bt-nuvem-ligar" type="button">Ligar e enviar</button><button class="bt" id="bt-nuvem-enviar" type="button">Enviar agora</button><button class="bt" id="bt-nuvem-desligar" type="button">Desligar</button></div>
     <p class="dica-txt" id="c-nuvem-sit"></p>
-    <div class="linha"><button class="bt" id="bt-nuvem-enviar" type="button">Enviar agora</button><a class="bt" id="lk-online" target="_blank" rel="noopener">Abrir o painel online</a></div>
+    <div id="c-celular" hidden>
+      <h3 style="margin:6px 0 4px">Abrir no celular (qualquer rede)</h3>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <div id="c-qr" style="background:#fff;border-radius:10px;padding:6px;line-height:0"></div>
+        <div style="display:grid;gap:8px;flex:1;min-width:200px">
+          <p class="dica-txt" style="margin:0">Aponte a câmera do celular para o código ou mande o link. Na primeira vez, o celular pede o e-mail e a senha que a Aliber criou em <b>Acessos</b>. Depois, no navegador do celular, use <b>“Adicionar à tela inicial”</b> para ficar com o ícone da Aliber.</p>
+          <div class="endereco" id="c-link" style="font-size:12px;word-break:break-all"></div>
+          <div class="linha"><button class="bt" id="bt-copiar-link" type="button">Copiar link</button><a class="bt" id="lk-whats" target="_blank" rel="noopener">Mandar pelo WhatsApp</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ícones na área de trabalho</h3>
+    <p class="dica-txt">Cria o ícone com a logo da Aliber na área de trabalho deste computador.</p>
+    <div class="linha"><button class="bt" id="bt-icone-app" type="button">Ícone do painel (este computador)</button><button class="bt" id="bt-icone-online" type="button">Ícone do painel online</button></div>
+    <p class="dica-txt" id="c-icone-sit"></p>
   </div>
 
   <div class="card">
@@ -156,6 +173,7 @@
 </aside>
 
 <div class="dica" id="dica" hidden></div>
+<script src="qrcode.js"></script>
 <script src="painel.js"></script>
 </body>
 </html>

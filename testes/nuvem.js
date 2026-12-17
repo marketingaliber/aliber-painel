@@ -26,7 +26,7 @@ const srv = http.createServer((req, res) => {
     let n = 0; for (const v of p.vendas) if (v.dia >= corte) { nuvemFalsa.vendas.set(v.id, v); n++; }
     for (const id of p.removidas) { const v = nuvemFalsa.vendas.get(id); if (v) v.apagada = true; }
     nuvemFalsa.loja = { empresa: p.empresa, versao: p.versaoApp, ultima: p.ultimaVenda };
-    res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ok: true, gravadas: n }));
+    res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ok: true, gravadas: n, loja: "11111111-2222-3333-4444-555555555555", nome: "Expresso Teste" }));
   });
 });
 await new Promise((r) => srv.listen(0, "127.0.0.1", r));
@@ -54,6 +54,7 @@ conferir(!s.ultimoErro && nuvemFalsa.vendas.size === naJanela, `1º envio: ${nuv
 const v0 = [...nuvemFalsa.vendas.values()].find((v) => v.prods.length);
 conferir(!!v0 && Array.isArray(v0.pags) && typeof v0.prods[0][0] === "string", "venda leva pagamentos e produtos");
 conferir(nuvemFalsa.loja.empresa === "Restaurante Exemplo" && nuvemFalsa.loja.versao === "1.1.0", "empresa e versão enviadas");
+conferir(s.lojaNome === "Expresso Teste" && s.linkCelular.endsWith("#loja=11111111-2222-3333-4444-555555555555"), "sabe qual é a loja e monta o link do celular");
 
 nuvemFalsa.chamadas = [];
 s = await nuvem.sincronizar(d, {});
@@ -92,6 +93,40 @@ conferir(!s.ultimoErro && nuvemFalsa.vendas.has("nova2"), "internet voltou: a ve
 dados.salvarConfig({ nuvemCodigo: "ALB-FFFFFFFFFFFFFFFFFFFFFFFF" }); nuvem.esquecer();
 s = await nuvem.sincronizar(d, { forcar: true });
 conferir(/Código da loja inválido/.test(s.ultimoErro || ""), "código errado: mostra a mensagem do servidor");
+
+// tela: Configurações > Painel online (botão próprio "Ligar e enviar", sem depender do Salvar)
+dados.salvarConfig({ nuvemAtiva: false, acessoRede: false, porta: 18791 }); nuvem.esquecer();
+fs.writeFileSync(path.join(dados.pastaDados(), "config.json"), JSON.stringify({ ...dados.config(), nuvemCodigo: "" }));
+dados.salvarConfig({ pastaPdv: arqDb });
+const servico = await import("../core/servico.js");
+const servidor = await import("../core/servidor.js");
+await servico.ler(true);
+const porta = await servidor.iniciar({ versao: "teste" });
+const { chromium } = await import("/opt/npm-tools/node_modules/playwright/index.mjs");
+const nav = await chromium.launch();
+const pg = await nav.newPage({ viewport: { width: 1366, height: 900 } });
+const errosTela = []; pg.on("pageerror", (e) => errosTela.push(e.message));
+await pg.goto(`http://127.0.0.1:${porta}/`);
+await pg.waitForSelector("#kpis .kpi", { timeout: 15000 });
+await pg.click("#bt-config"); await pg.waitForTimeout(400);
+conferir((await pg.textContent("#c-nuvem-sit")).includes("Cole o código"), "desligado explica o que fazer");
+// erro em OUTRA parte das Configurações não atrapalha o painel online
+await pg.check("#c-rede");
+await pg.fill("#c-codigo", CODIGO.toLowerCase());
+await pg.click("#bt-nuvem-ligar");
+await pg.waitForSelector("#c-qr svg", { timeout: 20000 });
+const sit = await pg.textContent("#c-nuvem-sit");
+conferir(/Ligado · loja Expresso Teste/.test(sit), "Ligar e enviar: " + sit);
+conferir((await pg.textContent("#c-link")).includes("#loja=11111111"), "link do celular com a loja");
+conferir((await pg.getAttribute("#lk-whats", "href")).startsWith("https://wa.me/?text="), "botão do WhatsApp");
+await pg.locator("#c-celular").scrollIntoViewIfNeeded(); await pg.locator("#bt-nuvem-ligar").locator("xpath=../..").screenshot({ path: "/tmp/nuvem-config.png" });
+await pg.click("#bt-icone-app"); await pg.waitForTimeout(400);
+conferir(/instalado no Windows/.test(await pg.textContent("#c-icone-sit")), "ícone fora do Windows: explica");
+await pg.click("#bt-nuvem-desligar"); await pg.waitForTimeout(300);
+conferir(!dados.config().nuvemAtiva && (await pg.textContent("#c-nuvem-sit")).includes("Desligado"), "Desligar funciona");
+conferir(!errosTela.length, "tela sem erros " + errosTela.join(" | "));
+
+await nav.close(); servidor.parar(); servico.parar();
 
 srv.close(); db.close();
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTudo certo.");

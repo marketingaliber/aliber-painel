@@ -21,8 +21,15 @@ const SINAL_DE_VIDA_MS = 5 * 60 * 1000;
 let buscar = (...a) => fetch(...a);
 export function usarFetch(fn) { buscar = fn; }
 
-const estado = { enviando: false, ultimoEnvio: null, ultimoErro: null, pendentes: 0, enviadas: 0, total: 0, proximaTentativa: 0, espera: 0 };
-export const situacao = () => ({ ...estado, ativa: !!dados.config().nuvemAtiva, temCodigo: !!dados.config().nuvemCodigo });
+const estado = { enviando: false, ultimoEnvio: null, ultimoErro: null, pendentes: 0, enviadas: 0, total: 0, proximaTentativa: 0, espera: 0, lojaId: null, lojaNome: null };
+export function situacao() {
+  const c = dados.config();
+  if (c.nuvemCodigo && !estado.lojaId) {          // depois de reabrir o app: a loja fica guardada no nuvem-estado.json
+    try { const st = lerEstado(c.nuvemCodigo); estado.lojaId = st.lojaId || null; estado.lojaNome = st.lojaNome || null; estado.ultimoEnvio ||= st.ultimoEnvio || null; } catch {}
+  }
+  return { ...estado, ativa: !!c.nuvemAtiva, temCodigo: !!c.nuvemCodigo,
+    painelOnline: PAINEL_ONLINE, linkCelular: estado.lojaId ? `${PAINEL_ONLINE}#loja=${estado.lojaId}` : PAINEL_ONLINE };
+}
 
 const arqEstado = () => path.join(dados.pastaDados(), "nuvem-estado.json");
 const hashCodigo = (c) => crypto.createHash("sha256").update(String(c || "").trim().toUpperCase()).digest("hex").slice(0, 16);
@@ -73,7 +80,11 @@ async function chamar(codigo, corpo) {
 // Chamado depois de cada leitura do banco (e de tempos em tempos). d = dados lidos do PDV+.
 export async function sincronizar(d, extra = {}) {
   const c = dados.config();
-  if (!c.nuvemAtiva || !c.nuvemCodigo || !d) return situacao();
+  if (!c.nuvemAtiva || !c.nuvemCodigo) return situacao();
+  if (!d) {
+    if (extra.forcar) estado.ultimoErro = "Ainda não consegui ler o banco do PDV+: confira a pasta do PDV+ em Configurações.";
+    return situacao();
+  }
   if (estado.enviando) return situacao();
   if (Date.now() < estado.proximaTentativa && !extra.forcar) return situacao();
   estado.enviando = true;
@@ -95,7 +106,8 @@ export async function sincronizar(d, extra = {}) {
     let primeiro = true;
     for (let i = 0; i < Math.max(mudou.length, 1); i += LOTE) {
       const lote = mudou.slice(i, i + LOTE);
-      await chamar(c.nuvemCodigo, { ...base, vendas: lote, removidas: primeiro ? removidas : [] });
+      const resp = await chamar(c.nuvemCodigo, { ...base, vendas: lote, removidas: primeiro ? removidas : [] });
+      if (resp?.loja) { st.lojaId = estado.lojaId = resp.loja; st.lojaNome = estado.lojaNome = resp.nome || null; }
       for (const l of lote) st.enviados[l.id] = digital(l);
       if (primeiro) for (const id of removidas) delete st.enviados[id];
       primeiro = false;
@@ -126,5 +138,5 @@ export async function sincronizar(d, extra = {}) {
 // troca de código / desligar: recomeça do zero na próxima vez
 export function esquecer() {
   try { fs.rmSync(arqEstado(), { force: true }); } catch {}
-  Object.assign(estado, { ultimoEnvio: null, ultimoErro: null, pendentes: 0, enviadas: 0, proximaTentativa: 0, espera: 0 });
+  Object.assign(estado, { ultimoEnvio: null, ultimoErro: null, pendentes: 0, enviadas: 0, proximaTentativa: 0, espera: 0, lojaId: null, lojaNome: null });
 }

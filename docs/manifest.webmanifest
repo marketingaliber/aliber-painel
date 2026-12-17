@@ -1,0 +1,25 @@
+{
+  "name": "Aliber Painel",
+  "short_name": "Aliber Painel",
+  "description": "Painel de vendas e faturamento do PDV+",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF2F8",
+  "theme_color": "#1B4FA0",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

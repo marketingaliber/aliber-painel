@@ -125,9 +125,9 @@ end $$;
 -- Vendas que sumiram do PDV+ (removidas) ficam marcadas como apagadas (saem das contas).
 create or replace function public.receber_vendas(p_codigo text, p jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_loja uuid; v_ativa boolean; v_n int := 0; v_rem int := 0; v_corte date;
+declare v_loja uuid; v_ativa boolean; v_nome text; v_n int := 0; v_rem int := 0; v_corte date;
 begin
-  select l.id, l.ativa into v_loja, v_ativa from public.lojas l where l.token_hash = public.hash_codigo(p_codigo);
+  select l.id, l.ativa, l.nome into v_loja, v_ativa, v_nome from public.lojas l where l.token_hash = public.hash_codigo(p_codigo);
   if v_loja is null then raise exception 'Código da loja inválido. Confira o código em Configurações > Painel online.'; end if;
   if not v_ativa then raise exception 'Esta loja está desativada no painel online.'; end if;
   if jsonb_array_length(coalesce(p->'vendas','[]'::jsonb)) > 2000 then raise exception 'Lote grande demais.'; end if;
@@ -161,7 +161,7 @@ begin
          nomes_formas = coalesce(p->'nomesFormas', nomes_formas),
          ultima_venda = coalesce((p->>'ultimaVenda')::date, ultima_venda)
    where id = v_loja;
-  return jsonb_build_object('ok', true, 'gravadas', v_n, 'removidas', v_rem, 'corte', v_corte);
+  return jsonb_build_object('ok', true, 'gravadas', v_n, 'removidas', v_rem, 'corte', v_corte, 'loja', v_loja, 'nome', v_nome);
 end $$;
 
 -- Visão geral da Aliber: uma linha por loja com os números do período.

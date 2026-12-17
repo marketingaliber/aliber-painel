@@ -15,7 +15,7 @@ import { entrar as entrarTecnico, conferir as conferirTecnico } from "./tecnico.
 
 const PANEL = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "panel");
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
-const ARQUIVOS = new Set(["painel.html", "painel.js", "painel.css", "logo.png", "icone.png", "fontes/poppins-latin-500-normal.woff2", "fontes/poppins-latin-600-normal.woff2", "fontes/poppins-latin-700-normal.woff2", "fontes/poppins-latin-400-normal.woff2"]);
+const ARQUIVOS = new Set(["painel.html", "painel.js", "painel.css", "qrcode.js", "logo.png", "icone.png", "fontes/poppins-latin-500-normal.woff2", "fontes/poppins-latin-600-normal.woff2", "fontes/poppins-latin-700-normal.woff2", "fontes/poppins-latin-400-normal.woff2"]);
 
 let servidor = null, ganchos = {}, versaoApp = "0.0.0";
 
@@ -106,6 +106,24 @@ async function atender(req, res) {
     }
     if (p === "/api/nuvem") return json(200, nuvem.situacao());
     if (p === "/api/nuvem/enviar" && req.method === "POST") return json(200, await servico.enviarNuvem(true));
+    // liga/desliga o painel online sozinho (não depende do resto das Configurações) e já envia
+    if (p === "/api/nuvem/ligar" && req.method === "POST") {
+      const { codigo, ativa } = await corpo(req);
+      const antes = dados.config();
+      const novo = { nuvemAtiva: !!ativa };
+      if (codigo && String(codigo).trim()) novo.nuvemCodigo = String(codigo);
+      dados.salvarConfig(novo);
+      if (dados.config().nuvemCodigo !== antes.nuvemCodigo) nuvem.esquecer();
+      if (!ativa) return json(200, nuvem.situacao());
+      if (!servico.atual().dados) await servico.ler();
+      return json(200, await servico.enviarNuvem(true));
+    }
+    if (p === "/api/atalho" && req.method === "POST") {
+      const { tipo } = await corpo(req);
+      if (!["app", "online"].includes(tipo)) throw new Error("Tipo de ícone inválido.");
+      if (!ganchos.criarAtalho) throw new Error("Os ícones só podem ser criados no Aliber Painel instalado no Windows.");
+      return json(200, { arquivo: await ganchos.criarAtalho(tipo, nuvem.situacao().linkCelular) });
+    }
     if (p === "/api/procurar") return json(200, { bancos: procurarBancos() });
     if (p === "/api/ler-agora" && req.method === "POST") { await servico.ler(true); return json(200, { ok: true }); }
     if (p === "/api/escolher-pasta" && req.method === "POST") return json(200, { pasta: await ganchos.escolherPasta?.() || null });
