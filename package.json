@@ -1,7 +1,7 @@
 {
   "name": "aliber-painel",
   "productName": "Aliber Painel",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Painel de vendas e faturamento do PDV+ — Aliber Informática / Sistemas",
   "author": "Aliber Informática / Sistemas",
   "private": true,

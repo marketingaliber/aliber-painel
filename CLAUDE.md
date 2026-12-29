@@ -51,6 +51,7 @@ explique em português simples, com passo a passo, e entregue sempre o resultado
   `loja`/`nome` → `nuvem-estado.json` guarda `lojaId` → link do celular `PAINEL_ONLINE#loja=<id>` + QR (`panel/qrcode.js`,
   qrcode-generator MIT) + WhatsApp. Ícones: `POST /api/atalho` → gancho `criarAtalho` (main.js: .lnk do app com
   shell.writeShortcutLink; .url do painel online com o ícone do exe). Online tem manifest (Adicionar à tela inicial).
+- Ícone (1.2.1): `ferramentas/gerar-icone.py` (A vermelho #e02426 da logo sobre 4 quadrados pretos, fundo #4c4e5c) gera build/icon.ico, build/icon.png, app/assets/icon.png, panel/icone.png, online/icone-192/512.png.
 - Tela online = `panel/painel.js` + `online/online.js` (define `window.FONTE` e as telas de login/lojas/acessos).
   `node ferramentas/montar-online.mjs` gera `docs/` (rodar e commitar a cada mudança da tela). supabase-js empacotado.
 - Testes: `node testes/nuvem.js` (envio com Supabase falso), `node testes/online.js` (tela online com Supabase simulado no
